@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>KeepAwake — Keep your screen awake</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: rgba(20, 29, 51, .82);
+      --panel-2: #17223b;
+      --text: #f4f7ff;
+      --muted: #9aa8c3;
+      --line: rgba(174, 194, 230, .14);
+      --green: #69e2ae;
+      --green-soft: rgba(105, 226, 174, .12);
+      --blue: #9dbaff;
+      --amber: #ffd18a;
+      --red: #ff9b9b;
+      --shadow: 0 24px 80px rgba(0,0,0,.38);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 30px 18px;
+      display: grid;
+      place-items: center;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(700px 430px at 12% 8%, rgba(73, 119, 207, .19), transparent 65%),
+        radial-gradient(650px 440px at 92% 90%, rgba(48, 183, 133, .12), transparent 65%),
+        var(--bg);
+    }
+    button, select { font: inherit; }
+    .app { width: min(100%, 520px); }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin: 0 2px 18px; }
+    .brand { display:flex; align-items:center; gap:11px; font-weight:750; letter-spacing:-.03em; font-size:19px; }
+    .logo {
+      width:38px; height:38px; border-radius:13px; display:grid; place-items:center;
+      color:#092319; background:linear-gradient(145deg,#9af0c9,#4fc997);
+      box-shadow:0 8px 25px rgba(75,205,151,.23);
+    }
+    .logo svg { width:21px; height:21px; }
+    .local-badge { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:12px; border:1px solid var(--line); background:rgba(255,255,255,.035); border-radius:999px; padding:8px 11px; }
+    .local-dot { width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px rgba(105,226,174,.7); }
+    .card {
+      background:linear-gradient(155deg, rgba(25,36,62,.94), rgba(15,23,42,.96));
+      border:1px solid var(--line); border-radius:26px; box-shadow:var(--shadow); overflow:hidden;
+    }
+    .hero { padding:32px 30px 26px; text-align:center; }
+    .eyebrow { color:var(--blue); font-size:11px; text-transform:uppercase; letter-spacing:.17em; font-weight:750; }
+    h1 { margin:10px 0 8px; font-size:clamp(27px,6vw,35px); letter-spacing:-.055em; }
+    .sub { color:var(--muted); font-size:14px; line-height:1.6; max-width:360px; margin:0 auto; }
+    .orb-wrap { display:grid; place-items:center; margin:27px auto 19px; }
+    .orb {
+      width:142px; height:142px; border-radius:50%; display:grid; place-items:center; position:relative;
+      background:radial-gradient(circle at 35% 28%, #263b58, #17243d 64%);
+      border:1px solid rgba(170,195,236,.2);
+      box-shadow:inset 0 0 35px rgba(116,160,221,.08), 0 0 0 10px rgba(157,186,255,.035);
+      transition:.25s ease;
+    }
+    .orb::before { content:""; position:absolute; inset:9px; border:1px solid rgba(170,195,236,.13); border-radius:50%; }
+    .orb svg { width:48px;height:48px;color:#a9bddf; transition:.25s ease; }
+    .active .orb { background:radial-gradient(circle at 35% 28%, #285e4d, #15382f 70%); border-color:rgba(105,226,174,.42); box-shadow:inset 0 0 38px rgba(105,226,174,.1), 0 0 0 10px rgba(105,226,174,.055), 0 0 55px rgba(62,207,150,.12); }
+    .active .orb::before { border-color:rgba(105,226,174,.24); }
+    .active .orb svg { color:var(--green); }
+    .state { font-size:18px; font-weight:750; letter-spacing:-.025em; }
+    .state-detail { color:var(--muted); font-size:12px; margin-top:5px; }
+    .timer-row { display:flex; align-items:center; justify-content:center; gap:9px; margin:22px auto 18px; }
+    .timer-label { color:var(--muted); font-size:12px; }
+    select {
+      color:var(--text); background:#101a30; border:1px solid var(--line); border-radius:11px;
+      padding:10px 34px 10px 12px; outline:none; cursor:pointer;
+    }
+    select:focus-visible, button:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
+    .main-btn {
+      width:min(100%,310px); border:0; border-radius:14px; padding:15px 20px; cursor:pointer;
+      background:linear-gradient(135deg,#8cf0c2,#54d49d); color:#09291e; font-weight:800; font-size:15px;
+      box-shadow:0 10px 28px rgba(71,207,148,.2); transition:transform .15s, filter .15s;
+    }
+    .main-btn:hover { filter:brightness(1.06); transform:translateY(-1px); }
+    .main-btn.stop { background:#29364f; color:#eaf0ff; box-shadow:none; border:1px solid var(--line); }
+    .note { margin:14px auto 0; color:#8190ac; font-size:11px; line-height:1.5; max-width:360px; }
+    .details { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line); }
+    .detail { padding:18px 22px; }
+    .detail + .detail { border-left:1px solid var(--line); }
+    .detail-label { color:var(--muted); font-size:11px; margin-bottom:7px; }
+    .detail-value { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:650; }
+    .mini-dot { width:7px;height:7px;border-radius:50%;background:#65748f; }
+    .active .mini-dot { background:var(--green); box-shadow:0 0 10px rgba(105,226,174,.6); }
+    .info { margin-top:15px; padding:16px 18px; border:1px solid var(--line); background:rgba(19,28,48,.55); border-radius:17px; }
+    .info-head { display:flex; align-items:center; gap:9px; font-size:12px; font-weight:750; margin-bottom:7px; }
+    .info-head svg { width:16px;height:16px;color:var(--amber); flex:none; }
+    .info p { color:var(--muted); font-size:11px; line-height:1.65; margin:0; }
+    .footer { text-align:center; color:#71809b; font-size:11px; margin:18px 0 0; }
+    .toast { display:none; margin:0 0 14px; padding:12px 14px; border-radius:12px; font-size:12px; line-height:1.5; }
+    .toast.show { display:block; }
+    .toast.error { color:#ffd4d4; background:rgba(153,48,59,.18); border:1px solid rgba(255,155,155,.25); }
+    .toast.warn { color:#ffe2b4; background:rgba(145,100,32,.16); border:1px solid rgba(255,209,138,.22); }
+    @media (max-width:480px) {
+      body { padding:18px 12px; }
+      .hero { padding:27px 19px 23px; }
+      .details .detail { padding:16px; }
+      .local-badge { font-size:10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8v3.1M12 18.1v3.1M4.9 4.9l2.2 2.2m9.8 9.8 2.2 2.2M2.8 12h3.1m12.2 0h3.1M4.9 19.1l2.2-2.2m9.8-9.8 2.2-2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.8"/></svg>
+        </div>
+        KeepAwake
+      </div>
+      <div class="local-badge"><span class="local-dot"></span> Browser tool · No install</div>
+    </header>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <section class="card" aria-labelledby="title">
+      <div class="hero">
+        <div class="eyebrow">Stay awake. Stay focused.</div>
+        <h1 id="title">Keep your screen on.</h1>
+        <p class="sub">Stop your screen from going dark just because you stepped away for a moment.</p>
+
+        <div class="orb-wrap">
+          <div class="orb" id="orb" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M24 5.5v5M24 37.5v5M5.5 24h5m27 0h5M10.9 10.9l3.6 3.6m19 19 3.6 3.6m0-26.2-3.6 3.6m-19 19-3.6 3.6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+              <circle cx="24" cy="24" r="10.5" stroke="currentColor" stroke-width="2.3"/>
+            </svg>
+          </div>
+        </div>
+        <div class="state" id="state">You're not keeping awake</div>
+        <div class="state-detail" id="stateDetail">Turn it on before stepping away.</div>
+
+        <div class="timer-row">
+          <label class="timer-label" for="duration">Keep awake for</label>
+          <select id="duration">
+            <option value="0">Until I stop</option>
+            <option value="1800">30 minutes</option>
+            <option value="3600">1 hour</option>
+            <option value="7200">2 hours</option>
+            <option value="14400">4 hours</option>
+          </select>
+        </div>
+
+        <button class="main-btn" id="toggleBtn" type="button">Enable KeepAwake</button>
+        <p class="note" id="note">Keep this browser tab open. Your browser may release the lock if the tab is hidden or suspended.</p>
+      </div>
+
+      <div class="details">
+        <div class="detail">
+          <div class="detail-label">Wake lock</div>
+          <div class="detail-value"><span class="mini-dot" id="lockDot"></span><span id="lockStatus">Not active</span></div>
+        </div>
+        <div class="detail">
+          <div class="detail-label">Time remaining</div>
+          <div class="detail-value" id="remaining">—</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="info">
+      <div class="info-head">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 19H3L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9v4m0 3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        A quick note about how it works
+      </div>
+      <p>KeepAwake uses your browser's Screen Wake Lock feature to request that the display stays on. It works while this page is open, visible and supported by your browser. It does not guarantee that the whole computer will avoid system sleep in every situation. Keep your laptop lid open.</p>
+    </aside>
+    <footer class="footer">Free to use · No account · No data collected</footer>
+  </main>
+
+  <script>
+    (() => {
+      const app = document.getElementById('app');
+      const btn = document.getElementById('toggleBtn');
+      const duration = document.getElementById('duration');
+      const state = document.getElementById('state');
+      const stateDetail = document.getElementById('stateDetail');
+      const lockStatus = document.getElementById('lockStatus');
+      const remaining = document.getElementById('remaining');
+      const note = document.getElementById('note');
+      const toast = document.getElementById('toast');
+
+      let wakeLock = null;
+      let active = false;
+      let endAt = null;
+      let timerId = null;
+      let reacquireInProgress = false;
+
+      const supported = 'wakeLock' in navigator;
+
+      function showToast(message, type = 'warn') {
+        toast.textContent = message;
+        toast.className = `toast show ${type}`;
+      }
+      function hideToast() {
+        toast.textContent = '';
+        toast.className = 'toast';
+      }
+      function formatTime(seconds) {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = seconds % 60;
+        if (h) return `${h}h ${String(m).padStart(2,'0')}m`;
+        if (m) return `${m}m ${String(s).padStart(2,'0')}s`;
+        return `${s}s`;
+      }
+      function updateUI() {
+        app.classList.toggle('active', active && !!wakeLock);
+        if (active && wakeLock) {
+          state.textContent = 'KeepAwake is ON';
+          stateDetail.textContent = 'Your browser is holding a screen wake lock.';
+          lockStatus.textContent = 'Active';
+          btn.textContent = 'Turn KeepAwake off';
+          btn.classList.add('stop');
+          note.textContent = 'Keep this page open and visible. If you switch tabs, the browser may release the lock; KeepAwake will try again when you return.';
+        } else if (active) {
+          state.textContent = 'Waiting to reactivate';
+          stateDetail.textContent = 'Return to this tab to request the screen wake lock again.';
+          lockStatus.textContent = 'Waiting';
+          btn.textContent = 'Turn KeepAwake off';
+          btn.classList.add('stop');
+          note.textContent = 'The browser has temporarily released the lock. KeepAwake will try to restore it when this page becomes visible again.';
+        } else {
+          state.textContent = 'You’re not keeping awake';
+          stateDetail.textContent = 'Turn it on before stepping away.';
+          lockStatus.textContent = 'Not active';
+          btn.textContent = 'Enable KeepAwake';
+          btn.classList.remove('stop');
+          note.textContent = 'Keep this browser tab open. Your browser may release the lock if the tab is hidden or suspended.';
+        }
+        if (active && endAt) {
+          const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+          remaining.textContent = formatTime(left);
+        } else {
+          remaining.textContent = active ? 'No limit' : '—';
+        }
+      }
+      async function acquireLock() {
+        if (!supported) {
+          active = false;
+          updateUI();
+          showToast('Your browser does not support Screen Wake Lock. Try an up-to-date version of Chrome, Edge or Safari.', 'error');
+          return false;
+        }
+        if (document.visibilityState !== 'visible') {
+          updateUI();
+          return false;
+        }
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+            updateUI();
+            if (active && document.visibilityState === 'visible') {
+              showToast('The browser released the wake lock. Trying to restore it…');
+              reacquire();
+            }
+          }, { once: true });
+          hideToast();
+          updateUI();
+          return true;
+        } catch (err) {
+          wakeLock = null;
+          updateUI();
+          const msg = err && err.name === 'NotAllowedError'
+            ? 'The browser or device did not allow a wake lock. Check battery saver settings and try again.'
+            : 'Could not activate the screen wake lock. Make sure this page is open over HTTPS and try again.';
+          showToast(msg, 'error');
+          return false;
+        }
+      }
+      async function reacquire() {
+        if (!active || reacquireInProgress || wakeLock || document.visibilityState !== 'visible') return;
+        reacquireInProgress = true;
+        try { await acquireLock(); }
+        finally { reacquireInProgress = false; }
+      }
+      function stopTimer() {
+        if (timerId) clearInterval(timerId);
+        timerId = null;
+      }
+      async function start() {
+        if (!supported) {
+          showToast('This browser does not support Screen Wake Lock. Please use a current Chrome, Edge or Safari browser.', 'error');
+          return;
+        }
+        hideToast();
+        active = true;
+        const seconds = Number(duration.value);
+        endAt = seconds > 0 ? Date.now() + seconds * 1000 : null;
+        updateUI();
+        const ok = await acquireLock();
+        if (!ok && document.visibilityState === 'visible') {
+          active = false;
+          endAt = null;
+          updateUI();
+          return;
+        }
+        stopTimer();
+        timerId = setInterval(() => {
+          if (endAt && Date.now() >= endAt) stop();
+          else updateUI();
+        }, 500);
+      }
+      async function stop() {
+        active = false;
+        endAt = null;
+        stopTimer();
+        const lock = wakeLock;
+        wakeLock = null;
+        if (lock) {
+          try { await lock.release(); } catch (_) {}
+        }
+        hideToast();
+        updateUI();
+      }
+      btn.addEventListener('click', () => active ? stop() : start());
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && active) {
+          reacquire();
+        } else if (document.visibilityState === 'hidden' && active) {
+          stateDetail.textContent = 'The page is hidden. The browser may release the lock until you return.';
+        }
+      });
+      window.addEventListener('pageshow', () => { if (active) reacquire(); });
+      window.addEventListener('pagehide', () => {
+        // Browsers release wake locks when the document is no longer active.
+      });
+      if (!supported) {
+        showToast('Screen Wake Lock is not available in this browser. Try Chrome, Edge or Safari over HTTPS.', 'error');
+        btn.disabled = true;
+        btn.style.opacity = '.55';
+        btn.style.cursor = 'not-allowed';
+      }
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
